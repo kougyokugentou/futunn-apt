@@ -1,0 +1,9 @@
+*.deb
+/dist/
+/build/
+*.key
+*.gpg
+*.asc
+.gnupg/
+.env
+__pycache__/

@@ -1,0 +1,55 @@
+name: Publish signed APT repository
+on:
+  schedule:
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even if the existing release is unchanged"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: futunn-apt
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      publish: ${{ steps.build.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build signed APT repository
+        id: build
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+          APT_NEXT_SIGNING_KEY: ${{ secrets.APT_NEXT_SIGNING_KEY }}
+          FORCE: ${{ inputs.force }}
+          PAGES_URL: https://kougyokugentou.github.io/futunn-apt
+        run: python3 scripts/publish.py
+      - name: Upload Pages artifact
+        if: steps.build.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          retention-days: 1
+  deploy:
+    if: needs.build.outputs.publish == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
