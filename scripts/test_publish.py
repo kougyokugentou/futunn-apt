@@ -26,7 +26,7 @@ class PublishTest(unittest.TestCase):
                 pkg = root / "fake"
                 (pkg / "DEBIAN").mkdir(parents=True)
                 (pkg / "DEBIAN/control").write_text(
-                    "Package: ftnn-desktop\nVersion: 16.44.28008\nArchitecture: amd64\n"
+                    "Package: ftnn\nVersion: 16.44.28008\nArchitecture: amd64\n"
                     "Maintainer: Test <test@example.org>\nDescription: Synthetic test package\n")
                 deb = root / "fake.deb"
                 subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(pkg), str(deb)], check=True)
@@ -58,7 +58,7 @@ class PublishTest(unittest.TestCase):
                 keyring = (p.DIST / "futunn-archive-keyring.gpg").read_bytes()
                 first = json.loads(manifest)
                 index = (p.DIST / "dists/stable/main/binary-amd64/Packages").read_text()
-                self.assertIn("Package: ftnn-desktop", index)
+                self.assertIn("Package: ftnn", index)
                 self.assertIn("Package: futunn-archive-keyring", index)
                 p.main()
                 self.assertEqual(manifest, (p.DIST / "latest.json").read_bytes())

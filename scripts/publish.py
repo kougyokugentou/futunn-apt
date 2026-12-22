@@ -216,11 +216,13 @@ def main():
             folder.mkdir(parents=True)
             deb = folder / Path(urllib.parse.urlsplit(url).path).name
             download(url, deb)
-            raw = run("dpkg-deb", "-f", str(deb)).decode()
-            fields = dict(re.findall(r"^([A-Za-z0-9-]+): (.+)$", raw, re.M))
-            package, version, architecture = (fields[k] for k in ("Package", "Version", "Architecture"))
-            if (not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", package) or package == KEYRING
-                or architecture != "amd64" or not re.fullmatch(r"(?:[0-9]+:)?" + re.escape(upstream) + r"(?:[-+~][a-zA-Z0-9.+~:]+)?", version)):
+            package, version, architecture = (
+                run("dpkg-deb", "-f", str(deb), field).decode().strip()
+                for field in ("Package", "Version", "Architecture")
+            )
+            print(f"Package: {package!r}, Version: {version!r}, Architecture: {architecture!r}, Expected version: {upstream!r}")
+
+            if package != "ftnn" or architecture != "amd64" or version != upstream:
                 raise ValueError("Unexpected DEB metadata")
             digest = hash_file(deb)
             if previous:
